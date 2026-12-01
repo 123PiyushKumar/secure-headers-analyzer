@@ -1,0 +1,103 @@
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    networks:
+      - internal
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - internal
+
+  api:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "5000:5000"
+    environment:
+      - NODE_ENV=development
+      - PORT=5000
+      - MONGO_URI=mongodb://mongo:27017/headerguard
+      - REDIS_URL=redis://redis:6379
+      - JWT_SECRET=${JWT_SECRET:-dev_jwt_secret_change_in_production_32chars}
+      - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET:-dev_refresh_secret_change_in_prod_32chars}
+      - CLIENT_ORIGIN=http://localhost:5173
+      - ML_SERVICE_URL=http://ml:8000
+    depends_on:
+      - mongo
+      - redis
+    networks:
+      - internal
+
+  worker:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    command: ["node", "src/queue/worker.js"]
+    restart: unless-stopped
+    environment:
+      - NODE_ENV=development
+      - MONGO_URI=mongodb://mongo:27017/headerguard
+      - REDIS_URL=redis://redis:6379
+      - SCAN_TIMEOUT_MS=10000
+      - MAX_REDIRECTS=5
+      - MAX_BODY_BYTES=1048576
+      - SCAN_RATE_PER_HOST=1
+      - ML_SERVICE_URL=http://ml:8000
+    depends_on:
+      - mongo
+      - redis
+    networks:
+      - internal
+      - scanner_egress
+
+  client:
+    build:
+      context: ./client
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "5173:5173"
+    environment:
+      - VITE_API_URL=http://localhost:5000/api
+    depends_on:
+      - api
+    networks:
+      - internal
+
+  ml:
+    build:
+      context: ./ml-service
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      - MLFLOW_TRACKING_URI=file:///app/mlruns
+    volumes:
+      - ml_data:/app/artifacts
+    networks:
+      - internal
+
+volumes:
+  mongo_data:
+  redis_data:
+  ml_data:
+
+networks:
+  internal:
+    driver: bridge
+  scanner_egress:
+    driver: bridge

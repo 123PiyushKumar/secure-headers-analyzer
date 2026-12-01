@@ -1,0 +1,198 @@
+{
+  "CSP_MISSING": {
+    "header": "Content-Security-Policy",
+    "severity": "high",
+    "title": "Content-Security-Policy header is missing",
+    "why": "Without CSP, the browser allows inline scripts and third-party script execution, increasing XSS impact.",
+    "fix": "Deploy a strict Content-Security-Policy starting with default-src 'self', object-src 'none', base-uri 'self', frame-ancestors 'none', and nonces/hashes for scripts.",
+    "snippets": {
+      "nginx": "add_header Content-Security-Policy \"default-src 'self'; script-src 'self' 'nonce-$request_id'; object-src 'none'; base-uri 'self'; frame-ancestors 'none';\" always;",
+      "apache": "Header always set Content-Security-Policy \"default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none';\"",
+      "iis": "<add name=\"Content-Security-Policy\" value=\"default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none';\" />",
+      "express": "helmet.contentSecurityPolicy({ directives: { defaultSrc: [\"'self'\"], scriptSrc: [\"'self'\"], objectSrc: [\"'none'\"], baseUri: [\"'self'\"], frameAncestors: [\"'none'\"] } })",
+      "cloudflare": "Transform Rule — Modify Response Header (Set static):\nHeader name: Content-Security-Policy\nValue: default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none';\nNote: For per-request script nonces, inject a dynamic nonce via a Cloudflare Worker instead of a static Transform Rule."
+    }
+  },
+  "CSP_REPORT_ONLY": {
+    "header": "Content-Security-Policy",
+    "severity": "high",
+    "title": "CSP is configured in Report-Only mode only",
+    "why": "Content-Security-Policy-Report-Only logs violations without blocking malicious script execution.",
+    "fix": "Promote your tested policy from Content-Security-Policy-Report-Only to the enforcing Content-Security-Policy header.",
+    "snippets": {
+      "nginx": "add_header Content-Security-Policy \"default-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none';\" always;",
+      "apache": "Header always set Content-Security-Policy \"default-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none';\"",
+      "iis": "<add name=\"Content-Security-Policy\" value=\"default-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none';\" />",
+      "express": "helmet.contentSecurityPolicy({ useDefaults: true, reportOnly: false })",
+      "cloudflare": "Transform Rule — Modify Response Header (Set static):\nHeader name: Content-Security-Policy\nValue: default-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none';\n(Remove Content-Security-Policy-Report-Only once verified.)"
+    }
+  },
+  "CSP_UNSAFE_DIRECTIVES": {
+    "header": "Content-Security-Policy",
+    "severity": "high",
+    "title": "CSP allows unsafe-inline, unsafe-eval, or wildcard sources",
+    "why": "Unsafe keywords and broad wildcards allow attacker-injected inline scripts or arbitrary external scripts to execute.",
+    "fix": "Remove 'unsafe-inline', 'unsafe-eval', and '*' wildcards; replace inline scripts with per-request nonces or SHA-256 hashes.",
+    "snippets": {
+      "nginx": "add_header Content-Security-Policy \"default-src 'self'; script-src 'self' 'nonce-$request_id'; object-src 'none'; base-uri 'self'; frame-ancestors 'none';\" always;",
+      "apache": "Header always set Content-Security-Policy \"default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none';\"",
+      "iis": "<add name=\"Content-Security-Policy\" value=\"default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none';\" />",
+      "express": "helmet.contentSecurityPolicy({ directives: { defaultSrc: [\"'self'\"], scriptSrc: [\"'self'\", (req, res) => `'nonce-${res.locals.cspNonce}'`], objectSrc: [\"'none'\"], baseUri: [\"'self'\"], frameAncestors: [\"'none'\"] } })",
+      "cloudflare": "Transform Rule — Modify Response Header (Set static):\nHeader name: Content-Security-Policy\nValue: default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none';\nNote: Use a Cloudflare Worker if you need per-request 'nonce-...' injection."
+    }
+  },
+  "CSP_INCOMPLETE": {
+    "header": "Content-Security-Policy",
+    "severity": "medium",
+    "title": "CSP is missing recommended hardening directives",
+    "why": "Omitting object-src 'none', base-uri 'self', or frame-ancestors leaves plugin execution, base-tag hijacking, or framing risks open.",
+    "fix": "Add object-src 'none', base-uri 'self', and frame-ancestors 'self' (or 'none') to your CSP.",
+    "snippets": {
+      "nginx": "add_header Content-Security-Policy \"default-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self';\" always;",
+      "apache": "Header always set Content-Security-Policy \"default-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self';\"",
+      "iis": "<add name=\"Content-Security-Policy\" value=\"default-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self';\" />",
+      "express": "helmet.contentSecurityPolicy({ directives: { defaultSrc: [\"'self'\"], objectSrc: [\"'none'\"], baseUri: [\"'self'\"], frameAncestors: [\"'self'\"] } })",
+      "cloudflare": "Transform Rule — Modify Response Header (Set static):\nHeader name: Content-Security-Policy\nValue: default-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self';"
+    }
+  },
+  "HSTS_MISSING": {
+    "header": "Strict-Transport-Security",
+    "severity": "high",
+    "title": "Strict-Transport-Security (HSTS) header is missing",
+    "why": "Without HSTS, initial HTTP connections or links remain vulnerable to SSL-stripping and downgrade attacks.",
+    "fix": "Serve over HTTPS and enable HSTS with max-age of at least 31536000 seconds (1 year) and includeSubDomains.",
+    "snippets": {
+      "nginx": "add_header Strict-Transport-Security \"max-age=31536000; includeSubDomains; preload\" always;",
+      "apache": "Header always set Strict-Transport-Security \"max-age=31536000; includeSubDomains; preload\"",
+      "iis": "<add name=\"Strict-Transport-Security\" value=\"max-age=31536000; includeSubDomains; preload\" />",
+      "express": "helmet.hsts({ maxAge: 31536000, includeSubDomains: true, preload: true })",
+      "cloudflare": "Transform Rule — Modify Response Header (Set static) [or SSL/TLS > Edge Certificates > HSTS]:\nHeader name: Strict-Transport-Security\nValue: max-age=31536000; includeSubDomains; preload"
+    }
+  },
+  "HSTS_WEAK": {
+    "header": "Strict-Transport-Security",
+    "severity": "medium",
+    "title": "HSTS max-age is shorter than 1 year or missing includeSubDomains",
+    "why": "Short HSTS durations expire quickly and omitting includeSubDomains leaves subdomains vulnerable to downgrade attacks.",
+    "fix": "Increase max-age to at least 31536000 (1 year) and include the includeSubDomains directive.",
+    "snippets": {
+      "nginx": "add_header Strict-Transport-Security \"max-age=31536000; includeSubDomains\" always;",
+      "apache": "Header always set Strict-Transport-Security \"max-age=31536000; includeSubDomains\"",
+      "iis": "<add name=\"Strict-Transport-Security\" value=\"max-age=31536000; includeSubDomains\" />",
+      "express": "helmet.hsts({ maxAge: 31536000, includeSubDomains: true })",
+      "cloudflare": "Transform Rule — Modify Response Header (Set static) [or SSL/TLS > Edge Certificates > HSTS]:\nHeader name: Strict-Transport-Security\nValue: max-age=31536000; includeSubDomains"
+    }
+  },
+  "HTTPS_REDIRECT_MISSING": {
+    "header": "HTTP to HTTPS Redirect",
+    "severity": "high",
+    "title": "HTTP traffic does not permanently redirect to HTTPS",
+    "why": "Without a permanent 301/308 redirect to HTTPS, plaintext requests may transmit cookies or tokens unencrypted.",
+    "fix": "Configure port 80 to issue a 301 or 308 redirect to the HTTPS origin.",
+    "snippets": {
+      "nginx": "server { listen 80; return 301 https://$host$request_uri; }",
+      "apache": "RewriteEngine On\nRewriteCond %{HTTPS} !=on\nRewriteRule ^/?(.*) https://%{SERVER_NAME}/$1 [R=301,L]",
+      "iis": "<rule name=\"Redirect to HTTPS\" stopProcessing=\"true\"><match url=\"(.*)\" /><conditions><add input=\"{HTTPS}\" pattern=\"^OFF$\" /></conditions><action type=\"Redirect\" url=\"https://{HTTP_HOST}/{R:1}\" redirectType=\"Permanent\" /></rule>",
+      "express": "app.use((req, res, next) => req.secure ? next() : res.redirect(301, `https://${req.headers.host}${req.url}`));",
+      "cloudflare": "SSL/TLS > Edge Certificates > Always Use HTTPS: ON\n(Or Redirect Rule: When http.request.full_uri starts with \"http://\" -> Dynamic 301 redirect to concat(\"https://\", http.host, http.request.uri.path))"
+    }
+  },
+  "XFO_MISSING": {
+    "header": "X-Frame-Options",
+    "severity": "medium",
+    "title": "Clickjacking protection (X-Frame-Options / frame-ancestors) is missing",
+    "why": "Attackers can embed the site inside an invisible iframe to trick users into unintended clicks.",
+    "fix": "Set X-Frame-Options to DENY or SAMEORIGIN and configure CSP frame-ancestors.",
+    "snippets": {
+      "nginx": "add_header X-Frame-Options \"DENY\" always;",
+      "apache": "Header always set X-Frame-Options \"DENY\"",
+      "iis": "<add name=\"X-Frame-Options\" value=\"DENY\" />",
+      "express": "helmet.frameguard({ action: 'deny' })",
+      "cloudflare": "Transform Rule — Modify Response Header (Set static):\nHeader name: X-Frame-Options\nValue: DENY"
+    }
+  },
+  "XFO_OBSOLETE": {
+    "header": "X-Frame-Options",
+    "severity": "medium",
+    "title": "X-Frame-Options uses obsolete ALLOW-FROM or conflicting values",
+    "why": "Modern browsers ignore ALLOW-FROM and conflicting duplicate XFO headers.",
+    "fix": "Replace ALLOW-FROM with DENY/SAMEORIGIN and use CSP frame-ancestors for trusted origins.",
+    "snippets": {
+      "nginx": "add_header X-Frame-Options \"SAMEORIGIN\" always;",
+      "apache": "Header always set X-Frame-Options \"SAMEORIGIN\"",
+      "iis": "<add name=\"X-Frame-Options\" value=\"SAMEORIGIN\" />",
+      "express": "helmet.frameguard({ action: 'sameorigin' })",
+      "cloudflare": "Transform Rule — Modify Response Header (Set static):\nHeader name: X-Frame-Options\nValue: SAMEORIGIN"
+    }
+  },
+  "XCTO_INVALID": {
+    "header": "X-Content-Type-Options",
+    "severity": "medium",
+    "title": "X-Content-Type-Options is missing or not set to nosniff",
+    "why": "Without nosniff, browsers may MIME-sniff non-executable responses into scripts or stylesheets.",
+    "fix": "Set X-Content-Type-Options: nosniff on all responses.",
+    "snippets": {
+      "nginx": "add_header X-Content-Type-Options \"nosniff\" always;",
+      "apache": "Header always set X-Content-Type-Options \"nosniff\"",
+      "iis": "<add name=\"X-Content-Type-Options\" value=\"nosniff\" />",
+      "express": "helmet.noSniff()",
+      "cloudflare": "Transform Rule — Modify Response Header (Set static):\nHeader name: X-Content-Type-Options\nValue: nosniff"
+    }
+  },
+  "REFERRER_WEAK": {
+    "header": "Referrer-Policy",
+    "severity": "low",
+    "title": "Referrer-Policy is missing or leaks full URLs cross-origin",
+    "why": "Sensitive query parameters or paths in URLs can leak via the Referer header to third-party origins.",
+    "fix": "Set Referrer-Policy to strict-origin-when-cross-origin or no-referrer.",
+    "snippets": {
+      "nginx": "add_header Referrer-Policy \"strict-origin-when-cross-origin\" always;",
+      "apache": "Header always set Referrer-Policy \"strict-origin-when-cross-origin\"",
+      "iis": "<add name=\"Referrer-Policy\" value=\"strict-origin-when-cross-origin\" />",
+      "express": "helmet.referrerPolicy({ policy: 'strict-origin-when-cross-origin' })",
+      "cloudflare": "Transform Rule — Modify Response Header (Set static):\nHeader name: Referrer-Policy\nValue: strict-origin-when-cross-origin"
+    }
+  },
+  "PERMISSIONS_MISSING": {
+    "header": "Permissions-Policy",
+    "severity": "low",
+    "title": "Permissions-Policy is missing or leaves sensitive browser APIs unrestricted",
+    "why": "Restricting camera, microphone, and geolocation reduces blast radius if third-party scripts or frames are compromised.",
+    "fix": "Restrict unused powerful browser features using Permissions-Policy.",
+    "snippets": {
+      "nginx": "add_header Permissions-Policy \"camera=(), microphone=(), geolocation=()\" always;",
+      "apache": "Header always set Permissions-Policy \"camera=(), microphone=(), geolocation=()\"",
+      "iis": "<add name=\"Permissions-Policy\" value=\"camera=(), microphone=(), geolocation=()\" />",
+      "express": "app.use((req, res, next) => { res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()'); next(); });",
+      "cloudflare": "Transform Rule — Modify Response Header (Set static):\nHeader name: Permissions-Policy\nValue: camera=(), microphone=(), geolocation=()"
+    }
+  },
+  "COOP_MISSING": {
+    "header": "Cross-Origin-Opener-Policy",
+    "severity": "low",
+    "title": "Cross-Origin-Opener-Policy (COOP) is missing",
+    "why": "COOP isolates top-level browsing contexts from cross-origin windows, mitigating Spectre and window.opener attacks.",
+    "fix": "Set Cross-Origin-Opener-Policy: same-origin (or same-origin-allow-popups if OAuth popups are required).",
+    "snippets": {
+      "nginx": "add_header Cross-Origin-Opener-Policy \"same-origin\" always;",
+      "apache": "Header always set Cross-Origin-Opener-Policy \"same-origin\"",
+      "iis": "<add name=\"Cross-Origin-Opener-Policy\" value=\"same-origin\" />",
+      "express": "helmet.crossOriginOpenerPolicy({ policy: 'same-origin' })",
+      "cloudflare": "Transform Rule — Modify Response Header (Set static):\nHeader name: Cross-Origin-Opener-Policy\nValue: same-origin"
+    }
+  },
+  "CORP_MISSING": {
+    "header": "Cross-Origin-Resource-Policy",
+    "severity": "low",
+    "title": "Cross-Origin-Resource-Policy (CORP) is missing",
+    "why": "CORP prevents unauthorized cross-origin embedding or reading of your site's resources.",
+    "fix": "Set Cross-Origin-Resource-Policy: same-origin (or same-site / cross-origin as needed for CDN assets).",
+    "snippets": {
+      "nginx": "add_header Cross-Origin-Resource-Policy \"same-origin\" always;",
+      "apache": "Header always set Cross-Origin-Resource-Policy \"same-origin\"",
+      "iis": "<add name=\"Cross-Origin-Resource-Policy\" value=\"same-origin\" />",
+      "express": "helmet.crossOriginResourcePolicy({ policy: 'same-origin' })",
+      "cloudflare": "Transform Rule — Modify Response Header (Set static):\nHeader name: Cross-Origin-Resource-Policy\nValue: same-origin"
+    }
+  }
+}

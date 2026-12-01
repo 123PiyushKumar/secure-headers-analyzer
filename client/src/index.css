@@ -1,0 +1,69 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    font-family: "Space Grotesk", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    @apply bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-150;
+  }
+
+  code, pre, .font-mono {
+    font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+
+  ::selection {
+    @apply bg-emerald-600/20 text-slate-950 dark:text-emerald-200;
+  }
+}
+
+@layer components {
+  .hg-card {
+    @apply bg-white dark:bg-slate-900 rounded-xl border border-slate-300 dark:border-slate-700/90 shadow-sm transition-colors duration-150;
+  }
+
+  .hg-card-hover {
+    @apply hg-card hover:border-slate-500 dark:hover:border-slate-500 hover:shadow transition-all duration-150;
+  }
+
+  .hg-input {
+    @apply w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 px-3.5 py-2.5 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-slate-900/15 dark:focus:ring-emerald-500/40 focus:border-slate-600 dark:focus:border-emerald-500 transition;
+  }
+
+  .hg-btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-slate-900 hover:bg-slate-800 dark:bg-emerald-600 dark:hover:bg-emerald-500 text-white font-semibold text-sm px-4 py-2.5 shadow-sm active:scale-[0.99] disabled:opacity-50 disabled:pointer-events-none transition;
+  }
+
+  .hg-btn-secondary {
+    @apply inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 font-semibold text-xs sm:text-sm px-3.5 py-2 shadow-sm hover:bg-slate-50 dark:hover:bg-slate-800 hover:border-slate-400 dark:hover:border-slate-600 active:scale-[0.99] disabled:opacity-50 transition;
+  }
+}
+
+html.dark {
+  color-scheme: dark;
+}
+
+html.dark input,
+html.dark select,
+html.dark textarea {
+  color-scheme: dark;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  @apply bg-slate-300 dark:bg-slate-700 rounded-full;
+}
+::-webkit-scrollbar-thumb:hover {
+  @apply bg-slate-400 dark:bg-slate-600;
+}
